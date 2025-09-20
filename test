@@ -1,0 +1,23 @@
+// api/proxy.js
+export default async function handler(req, res) {
+  const target = req.query.url; // e.g. /api/proxy?url=MEDIAFIRE_LINK
+  if (!target) {
+    return res.status(400).send("Missing url parameter");
+  }
+
+  try {
+    const response = await fetch(target, {
+      headers: {
+        "User-Agent": "Mozilla/5.0"
+      }
+    });
+
+    res.setHeader("Content-Type", response.headers.get("content-type") || "application/octet-stream");
+    res.setHeader("Content-Disposition", response.headers.get("content-disposition") || "inline");
+
+    const buffer = await response.arrayBuffer();
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    res.status(500).send("Proxy error: " + err.message);
+  }
+}
